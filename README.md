@@ -1,5 +1,44 @@
 # Análise de Sistema Adversarial: Agendamento de Consultas
 
+## Protótipo do Trabalho 2
+
+O protótipo acompanha a disputa pela disponibilidade de horários de uma agenda simulada.
+Na demonstração da integração, o defensor escolhe o modo de controle com base no número
+de horários livres. O solicitante e o ambiente usam dados sintéticos de teste.
+
+### Execução
+
+Na raiz do repositório, use Python 3.10 ou superior.
+
+```bash
+python3 demonstrar.py
+python3 verificar.py
+```
+
+`demonstrar.py` registra as observações, decisões, respostas e resultados das três rodadas.
+Para guardar o registro, execute `python3 demonstrar.py > rodadas.txt`.
+`verificar.py` compara o controle fixo com o adaptativo e confere o encadeamento das observações.
+
+Com 10 horários livres no início, a primeira rodada termina com 6. O defensor observa
+essa disponibilidade na segunda rodada e ativa o controle reforçado. Se a execução começa
+com 11 horários, a primeira rodada termina com 7 e o reforço ocorre na terceira rodada.
+Esse segundo caso é verificado por `verificar.py`.
+
+### Arquitetura da integração
+
+[`executar_rodadas`](integracao.py) recebe as funções que tomam decisões e a função que
+aplica essas decisões no ambiente. A tabela indica o que cada função recebe e devolve.
+
+| Componente | Recebe | Devolve |
+| --- | --- | --- |
+| Solicitante | Resposta aos seus pedidos na rodada anterior, com totais de confirmados e não confirmados. Na primeira rodada recebe `None`. | `DecisaoSolicitante`, com a quantidade de pedidos e o motivo. |
+| [Defensor](agente_defensor.py) | Quantidade de horários livres no início da rodada. | `Decisao`, com o modo de controle e o motivo. |
+| Ambiente | Quantidade de horários livres e as duas decisões. | `ResultadoRodada`, com a disponibilidade atualizada, a resposta aos pedidos do solicitante e os totais de confirmações e pendências legítimas. |
+
+A integração guarda as entradas e saídas em um `RegistroRodada`. A disponibilidade
+atualizada e a resposta do solicitante alimentam as decisões da rodada seguinte.
+[`demonstrar.py`](demonstrar.py) liga o defensor aos módulos de teste por essa mesma interface.
+
 ## 3. Desenvolvimento
 
 ### 3.1 Descrição do sistema adversarial
