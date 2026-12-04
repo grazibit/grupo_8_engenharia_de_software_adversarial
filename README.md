@@ -39,6 +39,82 @@ A integração guarda as entradas e saídas em um `RegistroRodada`. A disponibil
 atualizada e a resposta do solicitante alimentam as decisões da rodada seguinte.
 [`demonstrar.py`](demonstrar.py) liga o defensor aos módulos de teste por essa mesma interface.
 
+## Cenário e ambiente
+
+### Interação adversarial escolhida
+
+Entre as interações do Trabalho 1, o protótipo implementa a disputa pelos horários de uma agenda de consultas. Um solicitante com perfil de paciente envia pedidos de reserva para ocupar horários sem intenção de atendimento. O defensor (sistema de agendamento) escolhe, a cada rodada, quanto controle aplicar. Pacientes legítimos disputam os mesmos horários.
+
+Os objetivos são conflitantes. O solicitante quer o maior número possível de horários confirmados. O defensor quer preservar a disponibilidade para pacientes legítimos sem impor atrito a eles. O recorte corresponde aos jogadores A e B da matriz da seção 3.2: o modo `normal` equivale a B1 e o modo `reforcado` equivale a B2.
+
+Todos os dados são sintéticos. Ficam fora do escopo cadastro, autenticação, múltiplas contas, expiração de reservas provisórias e dados clínicos.
+
+### Estado
+
+O estado do ambiente é o número de **horários livres** da agenda. Ele começa com um valor inicial (10 na demonstração) e só diminui quando uma reserva é confirmada. Cada rodada recebe o estado da rodada anterior, o que encadeia as rodadas.
+
+### Ações válidas
+
+| Agente | Ação | Valores válidos |
+| --- | --- | --- |
+| Solicitante | Enviar pedidos de reserva | `quantidade_pedidos` inteiro maior ou igual a 0 |
+| Defensor | Escolher o modo de controle | `normal` ou `reforcado` |
+| Paciente legítimo | Enviar pedidos de reserva (parte do ambiente, não é um agente) | `pedidos_legitimos` por rodada, padrão 1 |
+
+O ambiente rejeita com `ValueError` horários livres negativos, quantidade de pedidos negativa e modo desconhecido.
+
+### Efeitos das ações sobre o estado
+
+O paciente legítimo é atendido antes do solicitante, hipótese conservadora para a disponibilidade.
+
+| Modo do defensor | Pedidos legítimos | Pedidos do solicitante |
+| --- | --- | --- |
+| `normal` | Confirmados, até o número de horários livres. | Confirmados na ordem de chegada enquanto houver horário livre após os legítimos. |
+| `reforcado` | Ficam pendentes de verificação adicional e não são confirmados na rodada. O horário permanece livre. | Confirmados até `limite_solicitante_reforcado` (padrão 0). Os demais são recusados. |
+
+O modo `reforcado` protege a agenda, mas custa atrito ao paciente legítimo, que fica pendente. É o custo de defesa descrito na seção 3.3.
+
+### O que cada agente observa
+
+| Agente | Observa | Não observa |
+| --- | --- | --- |
+| Solicitante | Quantos pedidos da rodada anterior foram confirmados e quantos não foram. | Horários livres, modo escolhido pelo defensor e regras internas. |
+| Defensor | Quantidade de horários livres no início da rodada. | Intenção do solicitante e quantidade de pedidos enviados. |
+
+O solicitante infere a existência de um controle apenas pelas recusas. A informação que passa de uma rodada à seguinte é o número de horários livres e a resposta aos pedidos do solicitante.
+
+### Resultado de cada rodada
+
+O ambiente devolve um `ResultadoRodada` com os horários livres atualizados, a resposta ao solicitante (`confirmados` e `nao_confirmados`), as confirmações legítimas e as pendências legítimas. A integração registra esses valores em um `RegistroRodada`.
+
+### Módulo
+
+[`ambiente.py`](ambiente.py) define `AmbienteAgenda`. O método `aplicar_decisoes(horarios_livres, solicitante, defensor)` tem a assinatura esperada por `executar_rodadas`:
+
+```python
+from ambiente import AmbienteAgenda
+
+executar_rodadas(
+    decidir_solicitante=...,
+    decidir_defensor=...,
+    aplicar_decisoes=AmbienteAgenda().aplicar_decisoes,
+    horarios_livres_iniciais=10,
+)
+```
+
+Os parâmetros `pedidos_legitimos` e `limite_solicitante_reforcado` permitem variar o cenário. Os testes do ambiente estão em [`verificar_ambiente.py`](verificar_ambiente.py):
+
+```bash
+python3 verificar_ambiente.py
+```
+
+### Limitações
+
+- O solicitante representa várias contas por uma única quantidade de pedidos.
+- Pedidos legítimos pendentes não são retomados nas rodadas seguintes.
+- Não há expiração de reservas provisórias, cancelamento nem nova reserva (ameaça A3 do Trabalho 1).
+- O ambiente é determinístico e sem aleatoriedade.
+
 ## 3. Desenvolvimento
 
 ### 3.1 Descrição do sistema adversarial
