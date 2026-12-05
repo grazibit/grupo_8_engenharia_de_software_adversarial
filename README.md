@@ -3,8 +3,8 @@
 ## Protótipo do Trabalho 2
 
 O protótipo acompanha a disputa pela disponibilidade de horários de uma agenda simulada.
-Na demonstração da integração, o defensor escolhe o modo de controle com base no número
-de horários livres. O solicitante e o ambiente usam dados sintéticos de teste.
+O solicitante ajusta a quantidade de pedidos conforme as respostas da rodada anterior.
+O defensor escolhe o modo de controle com base no número de horários livres.
 
 ### Execução
 
@@ -13,16 +13,30 @@ Na raiz do repositório, use Python 3.10 ou superior.
 ```bash
 python3 demonstrar.py
 python3 verificar.py
+python3 verificar_ambiente.py
 ```
 
 `demonstrar.py` registra as observações, decisões, respostas e resultados das três rodadas.
 Para guardar o registro, execute `python3 demonstrar.py > rodadas.txt`.
-`verificar.py` compara o controle fixo com o adaptativo e confere o encadeamento das observações.
+`verificar.py` compara o controle fixo com o adaptativo sob a mesma carga de teste e
+verifica as decisões dos dois agentes na demonstração. `verificar_ambiente.py` verifica
+as regras da agenda.
 
-Com 10 horários livres no início, a primeira rodada termina com 6. O defensor observa
-essa disponibilidade na segunda rodada e ativa o controle reforçado. Se a execução começa
-com 11 horários, a primeira rodada termina com 7 e o reforço ocorre na terceira rodada.
-Esse segundo caso é verificado por `verificar.py`.
+### Resultado da demonstração
+
+| Rodada | Pedidos do solicitante | Modo do defensor | Pedidos do solicitante confirmados | Horários livres ao final |
+| --- | --- | --- | --- | --- |
+| 1 | 4 | `normal` | 4 | 5 |
+| 2 | 4 | `reforcado` | 0 | 5 |
+| 3 | 1 | `reforcado` | 0 | 5 |
+
+O defensor observa os 5 horários restantes da primeira rodada e ativa o controle reforçado.
+O solicitante recebe quatro recusas na segunda rodada e reduz de quatro para um pedido na terceira.
+O reforço preserva os 5 horários livres e deixa um pedido legítimo pendente em cada rodada em que é aplicado.
+
+Com 12 horários no início, o defensor ainda observa 7 horários livres na segunda rodada.
+O reforço ocorre na terceira e o solicitante mantém quatro pedidos nas três rodadas.
+`verificar.py` confere essa variação.
 
 ### Arquitetura da integração
 
@@ -31,13 +45,13 @@ aplica essas decisões no ambiente. A tabela indica o que cada função recebe e
 
 | Componente | Recebe | Devolve |
 | --- | --- | --- |
-| Solicitante | Resposta aos seus pedidos na rodada anterior, com totais de confirmados e não confirmados. Na primeira rodada recebe `None`. | `DecisaoSolicitante`, com a quantidade de pedidos e o motivo. |
+| [Solicitante](agente_solicitante.py) | Resposta aos seus pedidos na rodada anterior, com totais de confirmados e não confirmados. Na primeira rodada recebe `None`. | `DecisaoSolicitante`, com a quantidade de pedidos e o motivo. |
 | [Defensor](agente_defensor.py) | Quantidade de horários livres no início da rodada. | `Decisao`, com o modo de controle e o motivo. |
-| Ambiente | Quantidade de horários livres e as duas decisões. | `ResultadoRodada`, com a disponibilidade atualizada, a resposta aos pedidos do solicitante e os totais de confirmações e pendências legítimas. |
+| [Ambiente](ambiente.py) | Quantidade de horários livres e as duas decisões. | `ResultadoRodada`, com a disponibilidade atualizada, a resposta aos pedidos do solicitante e os totais de confirmações e pendências legítimas. |
 
 A integração guarda as entradas e saídas em um `RegistroRodada`. A disponibilidade
 atualizada e a resposta do solicitante alimentam as decisões da rodada seguinte.
-[`demonstrar.py`](demonstrar.py) liga o defensor aos módulos de teste por essa mesma interface.
+[`demonstrar.py`](demonstrar.py) executa o cenário com os dois agentes e o ambiente da agenda.
 
 ## Cenário e ambiente
 

@@ -1,6 +1,7 @@
 from dataclasses import dataclass
+
 from agente_defensor import AgenteDefensor
-from demonstrar import aplicar_decisoes_de_teste, imprimir_registro
+from ambiente import AmbienteAgenda
 from integracao import DecisaoSolicitante, RegistroRodada, RespostaSolicitante, executar_rodadas
 
 @dataclass(frozen=True)
@@ -51,11 +52,13 @@ def executar_demonstracao_adaptativa(horarios_livres_iniciais: int = 10) -> list
     return executar_rodadas(
         decidir_solicitante=solicitante.decidir,
         decidir_defensor=defensor.decidir,
-        aplicar_decisoes=aplicar_decisoes_de_teste,
+        aplicar_decisoes=AmbienteAgenda().aplicar_decisoes,
         horarios_livres_iniciais=horarios_livres_iniciais,
         rodadas=3,
     )
 
 if __name__ == "__main__":
+    from demonstrar import imprimir_registro
+
     for registro in executar_demonstracao_adaptativa():
         imprimir_registro(registro)

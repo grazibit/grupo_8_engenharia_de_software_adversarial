@@ -1,11 +1,12 @@
 from collections.abc import Callable
 
-from agente_defensor import AgenteDefensor, Decisao
+from agente_defensor import Decisao
+from agente_solicitante import executar_demonstracao_adaptativa
+from ambiente import AmbienteAgenda
 from integracao import (
     DecisaoSolicitante,
     RegistroRodada,
     RespostaSolicitante,
-    ResultadoRodada,
     executar_rodadas,
 )
 
@@ -14,45 +15,13 @@ def decidir_solicitante_de_teste(_: RespostaSolicitante | None) -> DecisaoSolici
     return DecisaoSolicitante(3, "Carga fixa para comparar as decisões do defensor.")
 
 
-def aplicar_decisoes_de_teste(
-    horarios_livres: int,
-    solicitante: DecisaoSolicitante,
-    defensor: Decisao,
-) -> ResultadoRodada:
-    if solicitante.quantidade_pedidos < 0:
-        raise ValueError("A quantidade de pedidos deve ser não negativa.")
-    if defensor.modo not in {"normal", "reforcado"}:
-        raise ValueError(f"Modo desconhecido do defensor: {defensor.modo!r}")
-
-    if defensor.modo == "normal":
-        confirmadas_legitimas = min(1, horarios_livres)
-        confirmadas_sinteticas = min(
-            solicitante.quantidade_pedidos, horarios_livres - confirmadas_legitimas
-        )
-        pendencias_legitimas = 0
-    else:
-        confirmadas_legitimas = 0
-        confirmadas_sinteticas = 0
-        pendencias_legitimas = 1
-
-    return ResultadoRodada(
-        horarios_livres=horarios_livres - confirmadas_legitimas - confirmadas_sinteticas,
-        resposta_solicitante=RespostaSolicitante(
-            confirmados=confirmadas_sinteticas,
-            nao_confirmados=solicitante.quantidade_pedidos - confirmadas_sinteticas,
-        ),
-        confirmadas_legitimas=confirmadas_legitimas,
-        pendencias_legitimas=pendencias_legitimas,
-    )
-
-
 def executar_demonstracao(
     decidir_defensor: Callable[[int], Decisao], horarios_livres_iniciais: int = 10
 ) -> list[RegistroRodada]:
     return executar_rodadas(
         decidir_solicitante=decidir_solicitante_de_teste,
         decidir_defensor=decidir_defensor,
-        aplicar_decisoes=aplicar_decisoes_de_teste,
+        aplicar_decisoes=AmbienteAgenda().aplicar_decisoes,
         horarios_livres_iniciais=horarios_livres_iniciais,
     )
 
@@ -72,7 +41,7 @@ def imprimir_registro(registro: RegistroRodada) -> None:
             f"  Observação do solicitante | {resposta_anterior.confirmados} confirmados, "
             f"{resposta_anterior.nao_confirmados} não confirmados na rodada anterior"
         )
-    print(f"  Ação do solicitante | {solicitante.quantidade_pedidos} pedidos. {solicitante.motivo}")
+    print(f"  Ação do solicitante | pedidos = {solicitante.quantidade_pedidos}. {solicitante.motivo}")
     print(f"  Observação do defensor | {registro.horarios_livres_antes} horários livres")
     print(f"  Decisão do defensor | modo {defensor.modo}. {defensor.motivo}")
     print(
@@ -87,5 +56,5 @@ def imprimir_registro(registro: RegistroRodada) -> None:
 
 
 if __name__ == "__main__":
-    for registro in executar_demonstracao(AgenteDefensor().decidir):
+    for registro in executar_demonstracao_adaptativa():
         imprimir_registro(registro)

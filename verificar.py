@@ -1,6 +1,7 @@
 from agente_defensor import AgenteDefensor, Decisao
+from agente_solicitante import executar_demonstracao_adaptativa
+from ambiente import AmbienteAgenda
 from demonstrar import (
-    aplicar_decisoes_de_teste,
     decidir_solicitante_de_teste,
     executar_demonstracao,
 )
@@ -46,8 +47,20 @@ def observar_resposta(resposta):
     return decidir_solicitante_de_teste(resposta)
 
 
-executar_rodadas(observar_resposta, agente.decidir, aplicar_decisoes_de_teste, 10)
+executar_rodadas(observar_resposta, agente.decidir, AmbienteAgenda().aplicar_decisoes, 10)
 assert respostas_observadas == [None, RespostaSolicitante(3, 0), RespostaSolicitante(0, 3)]
+
+integrado = executar_demonstracao_adaptativa()
+assert [r.decisao_defensor.modo for r in integrado] == ["normal", "reforcado", "reforcado"]
+assert [r.resultado.horarios_livres for r in integrado] == [5, 5, 5]
+assert integrado[2].resposta_anterior == RespostaSolicitante(0, 4)
+assert [r.decisao_solicitante.quantidade_pedidos for r in integrado] == [4, 4, 1]
+
+integrado_com_mais_horarios = executar_demonstracao_adaptativa(horarios_livres_iniciais=12)
+assert [r.decisao_defensor.modo for r in integrado_com_mais_horarios] == [
+    "normal", "normal", "reforcado"
+]
+assert [r.decisao_solicitante.quantidade_pedidos for r in integrado_com_mais_horarios] == [4, 4, 4]
 
 for nome, resultados in (("fixo", fixo), ("adaptativo", adaptativo)):
     print(nome, resultados)
